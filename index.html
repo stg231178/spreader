@@ -38,6 +38,12 @@ h1{font:600 17px 'Segoe UI',sans-serif;margin:0}.muted{color:var(--muted);font-s
 #pace{font-weight:600;font-variant-numeric:tabular-nums;text-align:center;min-width:76px}
 .controls .group{justify-self:start;border:1px solid var(--line);border-radius:8px;gap:0}
 .controls .muted{gap:12px}
+#adaptive{border-left:1px solid var(--line);border-radius:0 7px 7px 0}
+#adaptive[aria-pressed="true"]{color:var(--on-accent,white);background:var(--accent)}
+header,#seek,.controls{transition:filter 180ms ease,opacity 180ms ease}
+body.playing :is(header,#seek,.controls){filter:blur(4px);opacity:.55}
+@media(prefers-reduced-motion:reduce){header,#seek,.controls{transition:none}}
+@media(max-width:370px){#restart:has(svg) span{display:none}}
 button{touch-action:manipulation}
 button:focus-visible,#seek:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 dialog{max-height:90dvh;overscroll-behavior:contain}
@@ -114,9 +120,14 @@ dialog{width:min(390px,92%);border:1px solid var(--line);border-radius:8px;paddi
   </div>
   <input id="seek" type="range" min="0" aria-label="Leseposition">
   <div class="controls">
-    <div class="group"><button id="slower" title="Langsamer"><i data-lucide="minus"></i><span class="fallback">-</span></button><span id="pace"></span><button id="faster" title="Schneller"><i data-lucide="plus"></i><span class="fallback">+</span></button></div>
+    <div class="group">
+      <button id="slower" title="Langsamer"><i data-lucide="minus"></i><span class="fallback">-</span></button>
+      <span id="pace"></span>
+      <button id="faster" title="Schneller"><i data-lucide="plus"></i><span class="fallback">+</span></button>
+      <button id="adaptive" aria-pressed="false" aria-label="Adaptives Lesetempo" title="Lange und mehrsilbige W&ouml;rter l&auml;nger anzeigen"><i data-lucide="clock-3"></i><span class="fallback">Auto</span></button>
+    </div>
     <div class="row muted"><span id="progress"></span><span id="remaining"></span></div>
-    <button id="restart"><i data-lucide="rotate-ccw"></i>Satzanfang</button>
+    <button id="restart" title="Satzanfang"><i data-lucide="rotate-ccw"></i><span>Satzanfang</span></button>
   </div>
   <section><div class="row"><b>Lesetext</b><button id="jump" hidden></button></div><p id="text"></p></section>
 </main>
@@ -148,6 +159,7 @@ dialog{width:min(390px,92%);border:1px solid var(--line);border-radius:8px;paddi
 <script>
 const get = id => document.getElementById(id);
 let words, position, bookmark, timer, speed = 300;
+let adaptive = false, timing;
 const storageKey = 'spreader.library.v1';
 let books = [];
 function saveLibrary(){
@@ -195,6 +207,7 @@ function openText(book){
   books = [book,...books.filter(item=>item!==book)];
   get('title').textContent = book.title;
   words = book.source.split(/\s+/);
+  updateTiming();
   const separators = book.demo ? book.source.match(/\s+/g) : null;
   get('text').style.whiteSpace = book.demo ? 'pre-line' : 'normal';
   book.count = words.length;
@@ -208,6 +221,22 @@ function openText(book){
     get('text').append(span,separators?.[index] ?? (index+1<words.length?' ':''));
   });
   move(book.position);
+}
+function updateTiming(){
+  timing = null;
+  if(!adaptive) return;
+  timing = new Float64Array(words.length+1);
+  words.forEach((word,index)=>{
+    const length = word.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
+    const vowelGroups = word.match(/[aeiouy\u00e4\u00f6\u00fc]+/gi)?.length ?? 0;
+    const extra = Math.max(0,length-6)*6 + Math.max(0,vowelGroups-2)*12;
+    timing[index+1] = timing[index]+100+Math.min(60,extra);
+  });
+  get('adaptive').setAttribute('aria-pressed','true');
+}
+function durationMs(start,end){
+  const units = timing ? (timing[end]-timing[start])/100 : end-start;
+  return units*60000/speed;
 }
 function draw(){
   const word = words[position], center = Math.floor(word.length * .35);
@@ -223,7 +252,7 @@ function draw(){
   get('pace').textContent = speed+' WPM';
   get('progress').textContent = `${position+1} / ${words.length} Wörter`;
   get('seek').style.setProperty('--read',`${100*position/Math.max(1,words.length-1)}%`);
-  const seconds = Math.ceil((words.length-position-1)*60/speed);
+  const seconds = Math.ceil(durationMs(position+1,words.length)/1000);
   get('remaining').textContent = seconds ? `Noch ${seconds<60?seconds+' Sek.':Math.ceil(seconds/60)+' Min.'}` : 'Gelesen';
   document.querySelector('#text .active')?.classList.remove('active');
   const text = get('text'), current = text.children[position];
@@ -233,14 +262,20 @@ function draw(){
   get('jump').hidden = bookmark===null;
   get('jump').textContent = `Lesezeichen · ${bookmark+1}`;
 }
-function playback(run){
-  if(!run && timer) saveLibrary();
-  clearInterval(timer);
-  timer = run ? setInterval(()=>{
+function scheduleWord(){
+  timer = setTimeout(()=>{
     if(position===words.length-1) return playback(false);
     position++;
+    scheduleWord();
     draw();
-  },60000/speed) : null;
+  },durationMs(position,position+1));
+}
+function playback(run){
+  if(!run && timer) saveLibrary();
+  clearTimeout(timer);
+  timer = null;
+  if(run) scheduleWord();
+  document.body.classList.toggle('playing',run);
   const play = get('play');
   play.title = run?'Pause':'Start';
   play.innerHTML = `<i data-lucide="${run?'pause':'play'}"></i><span class="fallback">${play.title}</span>`;
@@ -255,11 +290,19 @@ get('restart').onclick=()=>{while(position && !/[.!?]$/.test(words[position-1]))
 get('seek').oninput=event=>move(+event.target.value);
 get('slower').onclick=()=>tempo(-25);
 get('faster').onclick=()=>tempo(25);
+get('adaptive').onclick=()=>{
+  adaptive = !adaptive;
+  get('adaptive').setAttribute('aria-pressed',String(adaptive));
+  updateTiming();
+  if(timer) playback(true);
+  draw();
+  savePreferences();
+};
 get('mark').onclick=()=>{bookmark=bookmark===position?null:position;draw();saveLibrary()};
 get('jump').onclick=()=>move(bookmark);
 const preferenceKey = 'spreader.preferences.v1';
 function savePreferences(){
-  const settings = {speed,dark:document.body.classList.contains('dark'),font:get('font').value,color:get('color').value};
+  const settings = {speed,adaptive,dark:document.body.classList.contains('dark'),font:get('font').value,color:get('color').value};
   try{localStorage.setItem(preferenceKey,JSON.stringify(settings))}catch{get('saveWarning').hidden=false}
 }
 function applyPreferences(dark){
@@ -276,6 +319,7 @@ function applyPreferences(dark){
 let preferences = {};
 try{preferences = JSON.parse(localStorage.getItem(preferenceKey)) || {}}catch{}
 if(preferences.speed>=50 && preferences.speed<=1200) speed = Number(preferences.speed);
+adaptive = preferences.adaptive === true;
 if(preferences.font) get('font').value = preferences.font;
 if(preferences.color) get('color').value = preferences.color;
 applyPreferences(preferences.dark ?? matchMedia('(prefers-color-scheme:dark)').matches);
