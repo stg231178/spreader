@@ -1,12 +1,17 @@
 <!doctype html>
 <html lang="de">
-<meta charset="windows-1252">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fafbf9">
+<meta name="apple-mobile-web-app-title" content="Sp'reader">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
 <title>Sp'reader</title>
-<script defer src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<script defer src="./vendor/icons.js" onerror="if(location.protocol==='file:'){this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js'}"></script>
 <style>
 *{box-sizing:border-box}
-body{--accent:#e3442b;--line:#dddfde;--paper:#fff;--ink:#202422;--muted:#646967;--soft:#f4f5f3;--hover:#0000000a;margin:0;background:var(--paper);color:var(--ink);font:15px 'Segoe UI',sans-serif}
+body{--accent:#e3442b;--line:#dddfde;--paper:#fafbf9;--ink:#202422;--muted:#646967;--soft:#f0f2ef;--hover:#0000000a;margin:0;background:var(--paper);color:var(--ink);font:15px 'Segoe UI',sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 body.dark{color-scheme:dark;--paper:#1b1c1e;--ink:#f5f4ef;--muted:#b2b5b8;--soft:#111214;--line:#383a3d;--hover:#ffffff12}
 header,nav,.row,.group,button{display:flex;align-items:center;gap:14px}
 header,.row{justify-content:space-between}
@@ -23,12 +28,28 @@ h1{font:600 17px 'Segoe UI',sans-serif;margin:0}.muted{color:var(--muted);font-s
 #stage:after{top:auto;bottom:var(--controls)}
 #stage{overflow:clip}
 #word{flex:none;white-space:nowrap;line-height:1}#pivot,#mark.active{color:var(--accent)}#mark.active svg{fill:currentColor}
-#seek{display:block;position:relative;accent-color:var(--accent);width:100%;height:6px;margin:-3px 0 0;cursor:pointer}
+#seek{appearance:none;display:block;position:relative;accent-color:var(--accent);width:100%;height:32px;margin:-16px 0;cursor:pointer;background:linear-gradient(to right,var(--accent) var(--read),var(--line) var(--read)) center/100% 4px no-repeat}
+#seek::-webkit-slider-thumb{appearance:none;background:var(--accent);width:15px;height:15px;border-radius:50%;box-shadow:0 0 0 3px var(--paper)}
+#seek::-moz-range-thumb{background:var(--accent);width:15px;height:15px;border-radius:50%;border:0}
 .controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px 3%;border-bottom:1px solid var(--line)}
-.group{gap:4px}.transport{position:absolute;bottom:18px;gap:8px;padding:5px 12px;border:1px solid var(--line);border-radius:40px;background:var(--paper);box-shadow:0 4px 14px #0001;font:15px 'Segoe UI',sans-serif}
+.group{gap:4px}.transport{position:absolute;bottom:22px;gap:10px;padding:5px 12px;border:1px solid var(--line);border-radius:40px;background:var(--paper);box-shadow:0 4px 14px #0001;font:15px 'Segoe UI',sans-serif}
 .transport button{width:44px;height:44px;border-radius:50%}.transport svg{width:22px;height:22px}
 #play{background:var(--accent);color:white;width:50px;height:50px}#play svg{fill:white}#play:hover{filter:brightness(.92)}
 #pace{font-weight:600;font-variant-numeric:tabular-nums;text-align:center;min-width:76px}
+.controls .group{justify-self:start;border:1px solid var(--line);border-radius:8px;gap:0}
+.controls .muted{gap:12px}
+button{touch-action:manipulation}
+button:focus-visible,#seek:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+dialog{max-height:90dvh;overscroll-behavior:contain}
+dialog input,dialog select,dialog textarea{font-size:16px}
+#options label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#options select{width:62%;margin:0;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+#options input{width:50px;height:38px;cursor:pointer}
+#install{width:100%;background:var(--ink);color:var(--paper);min-height:44px}
+#offline{margin:16px 0 0;border-top:1px solid var(--line);padding-top:16px;display:flex;gap:8px;align-items:center}
+#offline[hidden]{display:none}
+#offline svg{color:var(--accent)}
+#play{color:var(--on-accent,white)}
 #restart{justify-self:end}section{width:min(780px,90%);margin:18px auto 0}section .row{height:38px}
 #text{--lines:clamp(150px,calc(61svh - 210px),380px);position:relative;height:var(--lines);overflow:auto;scrollbar-width:none;mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);font:22px/1.8 Georgia,serif;text-align:center;color:var(--muted);margin:0;overflow-wrap:anywhere}
 #text:before,#text:after{content:'';display:block;height:calc((var(--lines) - 1lh)/2)}
@@ -39,7 +60,13 @@ dialog{width:min(390px,92%);border:1px solid var(--line);border-radius:8px;paddi
   header .group{grid-column:1/-1;grid-row:2;justify-content:center}h1{font-size:16px}
   #stage{height:clamp(220px,34svh,310px)}
   .controls{grid-template-columns:1fr auto;row-gap:6px;padding:12px 4% 6px;font-size:14px}.muted{grid-column:1/-1;grid-row:1;font-size:13px}
-  section{margin-top:8px}#text{font-size:18px;--lines:clamp(126px,calc(66svh - 246px),340px)}
+  section{margin-top:8px}#text{font-size:19px;--lines:clamp(126px,calc(66dvh - 258px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),460px)}
+  .controls .group button,#restart,header button{min-width:42px;min-height:42px}
+  .controls .group button{padding:6px}
+  .controls .muted{margin:6px 0}
+  .controls{padding-bottom:10px}
+  #pace{min-width:70px}
+  #shelf{border-left:1px solid var(--line);border-radius:0;padding-left:12px}
 }
 #library{width:min(510px,94%);padding:20px}
 #library h2{font-size:20px;margin:0}
@@ -63,22 +90,27 @@ dialog{width:min(390px,92%);border:1px solid var(--line);border-radius:8px;paddi
 #importer :disabled{opacity:.6;cursor:wait}
 @media(max-width:960px){#shelf{margin-left:0}#shelf:has(svg) span{display:none}}
 @media(max-width:760px){header .brand{grid-row:1;grid-column:1}#title{max-width:72vw}}
-@media(max-width:380px){strong{font-size:16px}nav button,#shelf{padding:6px}}
+@media(max-width:380px){strong{font-size:16px}nav button,#shelf{padding:6px}#restart{padding:4px;gap:4px}#pace{min-width:66px}}
+@media(max-height:480px) and (orientation:landscape){
+  header{min-height:50px;padding-block:2px;grid-template-columns:1fr auto 1fr}
+  header .group{grid-row:1;grid-column:2}#title{max-width:28vw}
+  #stage{height:calc(100dvh - 52px);min-height:210px}
+}
 </style>
 <header>
   <div class="group brand"><strong>Sp'reader</strong><button id="shelf" title="Bibliothek" aria-label="Bibliothek"><i data-lucide="library"></i><span>Bibliothek</span></button></div>
   <div class="group"><h1 id="title">Der erste Zug ans Meer</h1><button id="mark" title="Lesezeichen setzen"><i data-lucide="bookmark"></i><span class="fallback">Merken</span></button></div>
   <nav>
-    <button id="add" title="Text hinzufügen" aria-label="Text hinzufügen"><i data-lucide="plus"></i><span class="fallback">+</span></button>
+    <button id="add" title="Text hinzufÃ¼gen" aria-label="Text hinzufÃ¼gen"><i data-lucide="plus"></i><span class="fallback">+</span></button>
     <button id="theme" title="Dunkelmodus" aria-pressed="false"><i class="moon" data-lucide="moon"></i><i class="sun" data-lucide="sun"></i><span class="fallback">Hell/Dunkel</span></button>
     <button id="settings" title="Darstellung"><i data-lucide="sliders-horizontal"></i><span class="fallback">Aa</span></button>
   </nav>
 </header>
-<div id="saveWarning" role="status" hidden>Speichern nicht möglich. Änderungen gelten nur für diese Sitzung.</div>
+<div id="saveWarning" role="status" hidden>Speichern nicht mÃ¶glich. Ã„nderungen gelten nur fÃ¼r diese Sitzung.</div>
 <main>
   <div id="stage">
     <div id="word"><span id="left"></span><span id="pivot"></span><span id="right"></span></div>
-    <div class="group transport"><button id="back" title="10 Wörter zurück"><i data-lucide="rewind"></i><span class="fallback">«</span></button><button id="play" title="Start"></button><button id="next" title="10 Wörter vor"><i data-lucide="fast-forward"></i><span class="fallback">»</span></button></div>
+    <div class="group transport"><button id="back" title="10 WÃ¶rter zurÃ¼ck"><i data-lucide="rewind"></i><span class="fallback">Â«</span></button><button id="play" title="Start"></button><button id="next" title="10 WÃ¶rter vor"><i data-lucide="fast-forward"></i><span class="fallback">Â»</span></button></div>
   </div>
   <input id="seek" type="range" min="0" aria-label="Leseposition">
   <div class="controls">
@@ -88,21 +120,29 @@ dialog{width:min(390px,92%);border:1px solid var(--line);border-radius:8px;paddi
   </div>
   <section><div class="row"><b>Lesetext</b><button id="jump" hidden></button></div><p id="text"></p></section>
 </main>
-<dialog id="options"><form method="dialog"><div class="row"><b>Darstellung</b><button>Fertig</button></div><label>Schrift<select id="font"><option>Georgia</option><option>Verdana</option><option>Courier New</option></select></label><label>Akzentfarbe <input id="color" type="color" value="#e3442b"></label></form></dialog>
+<dialog id="options" aria-labelledby="optionsTitle">
+  <form method="dialog">
+    <div class="row"><b id="optionsTitle">Darstellung</b><button>Fertig</button></div>
+    <label>Schrift<select id="font"><option value="Georgia,serif">Georgia</option><option value="Verdana,sans-serif">Verdana</option><option value="'Courier New',monospace">Courier New</option></select></label>
+    <label>Akzentfarbe <input id="color" type="color" value="#e3442b"></label>
+    <button id="install" type="button" hidden><i data-lucide="download"></i>Sp'reader installieren</button>
+    <div class="muted" id="offline" role="status" hidden><i data-lucide="check"></i>Offline bereit</div>
+  </form>
+</dialog>
 <dialog id="library" aria-labelledby="libraryTitle">
-  <div class="row"><h2 id="libraryTitle">Bibliothek</h2><button id="closeShelf" title="Schließen"><i data-lucide="x"></i><span class="fallback">X</span></button></div>
+  <div class="row"><h2 id="libraryTitle">Bibliothek</h2><button id="closeShelf" title="SchlieÃŸen"><i data-lucide="x"></i><span class="fallback">X</span></button></div>
   <div id="books"></div>
   <small class="muted" id="storage">Lokal in diesem Browser</small>
 </dialog>
 <dialog id="importer" aria-labelledby="importTitle">
   <form method="dialog">
-    <h2 id="importTitle">Text hinzufügen</h2>
+    <h2 id="importTitle">Text hinzufÃ¼gen</h2>
     <input id="file" type="file" accept=".txt,.md,.markdown,.pdf" hidden>
-    <button type="button" id="pickFile"><i data-lucide="upload"></i><b>Datei auswählen</b><span class="muted">PDF, TXT oder Markdown</span></button>
+    <button type="button" id="pickFile"><i data-lucide="upload"></i><b>Datei auswÃ¤hlen</b><span class="muted">PDF, TXT oder Markdown</span></button>
     <div id="fileStatus" class="muted" role="status"></div>
     <input id="newTitle" placeholder="Titel (optional)" aria-label="Titel" maxlength="100">
-    <textarea id="source" placeholder="Oder Text einfügen" aria-label="Lesetext" required></textarea>
-    <div class="row"><button type="button" id="cancel">Abbrechen</button><button id="load">Öffnen</button></div>
+    <textarea id="source" placeholder="Oder Text einfÃ¼gen" aria-label="Lesetext" required></textarea>
+    <div class="row"><button type="button" id="cancel">Abbrechen</button><button id="load">Ã–ffnen</button></div>
   </form>
 </dialog>
 <script>
@@ -129,16 +169,16 @@ function showLibrary(){
     row.innerHTML = '<button class="book"><b></b><span class="muted"></span><progress></progress></button>';
     const entry = row.firstElementChild;
     entry.querySelector('b').textContent = book.title;
-    entry.querySelector('span').textContent = `${book.position+1} / ${book.count} Wörter` + (book.bookmark===null?'':` · Lesezeichen ${book.bookmark+1}`);
+    entry.querySelector('span').textContent = `${book.position+1} / ${book.count} WÃ¶rter` + (book.bookmark===null?'':` Â· Lesezeichen ${book.bookmark+1}`);
     entry.querySelector('progress').max = book.count;
     entry.querySelector('progress').value = book.position+1;
     entry.onclick = ()=>{get('library').close();openText(book)};
     if(!book.demo){
       const remove = document.createElement('button');
-      remove.title = 'Text löschen';
-      remove.innerHTML = '<i data-lucide="trash-2"></i><span class="fallback">Löschen</span>';
+      remove.title = 'Text lÃ¶schen';
+      remove.innerHTML = '<i data-lucide="trash-2"></i><span class="fallback">LÃ¶schen</span>';
       remove.onclick = ()=>{
-        if(!confirm(`?${book.title}? aus der Bibliothek löschen?`)) return;
+        if(!confirm(`?${book.title}? aus der Bibliothek lÃ¶schen?`)) return;
         books.splice(index,1);
         if(index===0) openText(books[0]);
         else saveLibrary();
@@ -179,15 +219,17 @@ function draw(){
   display.style.transform = `scale(${scale})`;
   get('seek').value = position;
   get('pace').textContent = speed+' WPM';
-  get('progress').textContent = `${position+1} / ${words.length} Wörter`;
-  get('remaining').textContent = `Noch ${Math.ceil((words.length-position-1)*60/speed)} Sek.`;
+  get('progress').textContent = `${position+1} / ${words.length} WÃ¶rter`;
+  get('seek').style.setProperty('--read',`${100*position/Math.max(1,words.length-1)}%`);
+  const seconds = Math.ceil((words.length-position-1)*60/speed);
+  get('remaining').textContent = seconds ? `Noch ${seconds<60?seconds+' Sek.':Math.ceil(seconds/60)+' Min.'}` : 'Gelesen';
   document.querySelector('#text .active')?.classList.remove('active');
   const text = get('text'), current = text.children[position];
   current.className = 'active';
   text.scrollTop = current.offsetTop + (current.offsetHeight - text.clientHeight)/2;
   get('mark').classList.toggle('active',bookmark===position);
   get('jump').hidden = bookmark===null;
-  get('jump').textContent = `Lesezeichen · ${bookmark+1}`;
+  get('jump').textContent = `Lesezeichen Â· ${bookmark+1}`;
 }
 function playback(run){
   if(!run && timer) saveLibrary();
@@ -203,7 +245,7 @@ function playback(run){
   window.lucide?.createIcons();
 }
 function move(index){playback(false);position=Math.max(0,Math.min(index,words.length-1));draw();saveLibrary()}
-function tempo(delta){speed=Math.min(1200,Math.max(50,speed+delta));if(timer) playback(true);draw()}
+function tempo(delta){speed=Math.min(1200,Math.max(50,speed+delta));if(timer) playback(true);draw();savePreferences()}
 get('play').onclick=()=>{if(!timer && position===words.length-1) move(0);playback(!timer)};
 get('back').onclick=()=>move(position-10);
 get('next').onclick=()=>move(position+10);
@@ -213,21 +255,46 @@ get('slower').onclick=()=>tempo(-25);
 get('faster').onclick=()=>tempo(25);
 get('mark').onclick=()=>{bookmark=bookmark===position?null:position;draw();saveLibrary()};
 get('jump').onclick=()=>move(bookmark);
-get('theme').onclick=()=>{
-  const dark = document.body.classList.toggle('dark');
+const preferenceKey = 'spreader.preferences.v1';
+function savePreferences(){
+  const settings = {speed,dark:document.body.classList.contains('dark'),font:get('font').value,color:get('color').value};
+  try{localStorage.setItem(preferenceKey,JSON.stringify(settings))}catch{get('saveWarning').hidden=false}
+}
+function applyPreferences(dark){
+  document.body.classList.toggle('dark',dark);
   get('theme').setAttribute('aria-pressed',dark);
   get('theme').title = dark?'Hellmodus':'Dunkelmodus';
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--paper').trim();
+  get('stage').style.fontFamily = get('font').value;
+  const color = get('color').value;
+  document.body.style.setProperty('--accent',color);
+  const [red,green,blue] = color.slice(1).match(/../g).map(value=>parseInt(value,16));
+  document.body.style.setProperty('--on-accent',red*.299+green*.587+blue*.114>150?'#171717':'white');
+}
+let preferences = {};
+try{preferences = JSON.parse(localStorage.getItem(preferenceKey)) || {}}catch{}
+if(preferences.speed>=50 && preferences.speed<=1200) speed = Number(preferences.speed);
+if(preferences.font) get('font').value = preferences.font;
+if(preferences.color) get('color').value = preferences.color;
+applyPreferences(preferences.dark ?? matchMedia('(prefers-color-scheme:dark)').matches);
+get('theme').onclick=()=>{
+  applyPreferences(!document.body.classList.contains('dark'));
+  savePreferences();
 };
 get('settings').onclick=()=>{playback(false);get('options').showModal()};
-get('font').onchange=event=>{get('stage').style.fontFamily=event.target.value;draw()};
-get('color').oninput=event=>document.body.style.setProperty('--accent',event.target.value);
+get('font').onchange=get('color').oninput=()=>{
+  applyPreferences(document.body.classList.contains('dark'));
+  draw();savePreferences();
+};
 get('shelf').onclick=showLibrary;
 get('closeShelf').onclick=()=>get('library').close();
 get('add').onclick=()=>{playback(false);get('importer').showModal()};
 async function readPdf(file){
-  const base = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
-  const pdfjs = await import(base+'pdf.min.mjs');
-  pdfjs.GlobalWorkerOptions.workerSrc = base+'pdf.worker.min.mjs';
+  const standalone = location.protocol === 'file:';
+  const base = standalone ? 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/' : './vendor/';
+  const extension = standalone ? '.mjs' : '.js';
+  const pdfjs = await import(base+'pdf.min'+extension);
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL(base+'pdf.worker.min'+extension,location.href).href;
   const pdf = await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
   const pages = [];
   try{
@@ -246,13 +313,16 @@ function setPendingFile(file){
   pendingFile = file;
   importControls.forEach(control=>control.disabled=Boolean(file));
 }
-get('file').onchange=async event=>{
+get('file').onchange=event=>{
   const [file] = event.target.files;
   if(!file) return;
   event.target.value = '';
+  importFile(file);
+};
+async function importFile(file){
   const status = get('fileStatus');
   if(!/\.(txt|md|markdown|pdf)$/i.test(file.name)){
-    status.textContent = 'Bitte PDF, TXT oder Markdown auswählen.';
+    status.textContent = 'Bitte PDF, TXT oder Markdown auswÃ¤hlen.';
     return;
   }
   setPendingFile(file);
@@ -268,9 +338,9 @@ get('file').onchange=async event=>{
     get('source').value = text;
     status.textContent = file.name;
   }catch{
-    if(pendingFile===file) status.textContent = 'Datei konnte nicht gelesen werden. Bitte Text einfügen.';
+    if(pendingFile===file) status.textContent = 'Datei konnte nicht gelesen werden. Bitte Text einfÃ¼gen.';
   }finally{if(pendingFile===file) setPendingFile(null)}
-};
+}
 get('cancel').onclick=()=>get('importer').close();
 get('importer').onclose=()=>{
   setPendingFile(null);
@@ -284,9 +354,49 @@ get('importer').querySelector('form').onsubmit=event=>{
   openText({source,title,position:0,bookmark:null});
 };
 window.onresize=draw;
-window.addEventListener('pagehide',saveLibrary);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden && timer) playback(false);
+});
 try{books = JSON.parse(localStorage.getItem(storageKey)) || []}catch{books = []}
-openText(books[0] || {demo:true,title:get('title').textContent,position:27,bookmark:null,source:'Als wir an diesem ersten warmen Morgen im Juni auf dem Bahnsteig standen, roch die Luft nach Kaffee und Regen. Hinter den letzten Häusern der Stadt begann der Sommer. Die Fenster im Abteil ließen sich noch ganz nach unten schieben und der Wind blätterte in der Zeitung des Mannes gegenüber. Er hatte die Augen geschlossen. Auf seinen Knien lag ein kleiner Strauß weißer Blumen, sorgfältig in das Papier einer Bäckerei gewickelt. Bis zum Meer waren es noch vier Stationen.'});
+openText(books[0] || {demo:true,title:get('title').textContent,position:27,bookmark:null,source:'Als wir an diesem ersten warmen Morgen im Juni auf dem Bahnsteig standen, roch die Luft nach Kaffee und Regen. Hinter den letzten HÃ¤usern der Stadt begann der Sommer. Die Fenster im Abteil lieÃŸen sich noch ganz nach unten schieben und der Wind blÃ¤tterte in der Zeitung des Mannes gegenÃ¼ber. Er hatte die Augen geschlossen. Auf seinen Knien lag ein kleiner StrauÃŸ weiÃŸer Blumen, sorgfÃ¤ltig in das Papier einer BÃ¤ckerei gewickelt. Bis zum Meer waren es noch vier Stationen.'});
 window.addEventListener('load',()=>window.lucide?.createIcons());
+async function openShare(){
+  const address = location.href;
+  const root = new URL('./',address).href;
+  history.replaceState(null,'',root);
+  get('importer').showModal();
+  try{
+    const cache = await caches.open(`spreader:${root}:inbox`);
+    const response = await cache.match(address);
+    if(!response) throw new Error('Missing share');
+    await cache.delete(address);
+    const data = await response.formData();
+    const file = data.get('file');
+    if(file instanceof File) return importFile(file);
+    const text = String(data.get('text') || '').trim();
+    if(!text) throw new Error('Missing text');
+    get('source').value = text;
+    get('newTitle').value = String(data.get('title') || '').slice(0,100);
+  }catch{
+    get('fileStatus').textContent = 'Import fehlgeschlagen. Bitte Datei erneut teilen.';
+  }
+}
+if(location.protocol !== 'file:' && 'serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(console.error);
+  navigator.serviceWorker.ready.then(()=>get('offline').hidden=false);
+  if(new URL(location.href).searchParams.has('share')) openShare();
+}
+let installPrompt;
+window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();
+  installPrompt = event;
+  get('install').hidden = false;
+});
+get('install').onclick=async()=>{
+  get('install').hidden = true;
+  await installPrompt.prompt();
+  installPrompt = null;
+};
+window.addEventListener('appinstalled',()=>get('install').hidden=true);
 </script>
 </html>
