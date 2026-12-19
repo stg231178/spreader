@@ -99,7 +99,7 @@ dialog{width:min(390px,92%);border:1px solid var(--line);border-radius:8px;paddi
 </style>
 <header>
   <div class="group brand"><strong>Sp'reader</strong><button id="shelf" title="Bibliothek" aria-label="Bibliothek"><i data-lucide="library"></i><span>Bibliothek</span></button></div>
-  <div class="group"><h1 id="title">Der erste Zug ans Meer</h1><button id="mark" title="Lesezeichen setzen"><i data-lucide="bookmark"></i><span class="fallback">Merken</span></button></div>
+  <div class="group"><h1 id="title">Advent</h1><button id="mark" title="Lesezeichen setzen"><i data-lucide="bookmark"></i><span class="fallback">Merken</span></button></div>
   <nav>
     <button id="add" title="Text hinzufügen" aria-label="Text hinzufügen"><i data-lucide="plus"></i><span class="fallback">+</span></button>
     <button id="theme" title="Dunkelmodus" aria-pressed="false"><i class="moon" data-lucide="moon"></i><i class="sun" data-lucide="sun"></i><span class="fallback">Hell/Dunkel</span></button>
@@ -195,6 +195,8 @@ function openText(book){
   books = [book,...books.filter(item=>item!==book)];
   get('title').textContent = book.title;
   words = book.source.split(/\s+/);
+  const separators = book.demo ? book.source.match(/\s+/g) : null;
+  get('text').style.whiteSpace = book.demo ? 'pre-line' : 'normal';
   book.count = words.length;
   bookmark = book.bookmark;
   get('seek').max = words.length - 1;
@@ -203,7 +205,7 @@ function openText(book){
     const span = document.createElement('span');
     span.textContent = word;
     span.onclick = ()=>move(index);
-    get('text').append(span,' ');
+    get('text').append(span,separators?.[index] ?? (index+1<words.length?' ':''));
   });
   move(book.position);
 }
@@ -358,7 +360,74 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden && timer) playback(false);
 });
 try{books = JSON.parse(localStorage.getItem(storageKey)) || []}catch{books = []}
-openText(books[0] || {demo:true,title:get('title').textContent,position:27,bookmark:null,source:'Als wir an diesem ersten warmen Morgen im Juni auf dem Bahnsteig standen, roch die Luft nach Kaffee und Regen. Hinter den letzten Häusern der Stadt begann der Sommer. Die Fenster im Abteil ließen sich noch ganz nach unten schieben und der Wind blätterte in der Zeitung des Mannes gegenüber. Er hatte die Augen geschlossen. Auf seinen Knien lag ein kleiner Strauß weißer Blumen, sorgfältig in das Papier einer Bäckerei gewickelt. Bis zum Meer waren es noch vier Stationen.'});
+const poem = `Es blaut die Nacht,
+die Sternlein blinken
+Schneeflöcklein leis’ hernieder sinken.
+Auf Edeltännleins grünem Wipfel
+häuft sich ein kleiner, weißer Zipfel.
+
+Und dort, vom Fenster her, durchbricht
+den dunklen Tann ein warmes Licht.
+Im Forsthaus kniet bei Kerzenschimmer
+die Försterin im Herrenzimmer.
+
+In dieser wunderschönen Nacht
+hat sie den Förster umgebracht.
+Er war ihr bei des Heimes Pflege
+seit langer Zeit schon sehr im Wege.
+Drum kam sie mit sich überein:
+Am Niklausabend muss es sein.
+
+Und als das Rehlein ging zur Ruh’
+das Häslein tat die Augen zu,
+erlegte sie – direkt von vorn –
+den Gatten über Kimm’ und Korn.
+
+Vom Knall geweckt rümpft nur der Hase
+zwei, drei mal die Schnuppernase
+und ruhet weiter süß im Dunkeln
+derweil die Sterne traulich funkeln.
+
+Und in der guten Stube drinnen,
+da läuft des Försters Blut von hinnen.
+Nun muss die Försterin sich eilen,
+den Gatten sauber zu zerteilen.
+
+Schnell hat sie ihn bis auf die Knochen
+nach Waidmanns-Sitte aufgebrochen.
+Voll Sorgfalt legt sie Glied auf Glied,
+was der Gemahl bisher vermied,
+behält ein Teil Filet zurück
+als festtägliches Bratenstück
+und packt darauf – es geht auf vier –
+die Reste in Geschenkpapier.
+
+Da tönt’s von fern wie Silberschellen,
+im Dorfe hört man Hunde bellen.
+Wer ist’s, der in so später Nacht
+im Schnee noch seine Runden macht?
+
+Knecht Ruprecht kommt mit goldnem Schlitten
+auf einem Hirsch heran geritten.
+„He, gute Frau, habt Ihr noch Sachen,
+die armen Menschen Freude machen?“
+
+Des Försters Haus ist tief verschneit,
+doch seine Frau ist schon bereit:
+„Die sechs Pakete, heil’ger Mann,
+’s ist alles, was ich geben kann“.
+
+Die Silberschellen klingen leise,
+Knecht Ruprecht macht sich auf die Reise.
+Im Försterhaus die Kerze brennt,
+ein Sternlein blinkt – es ist Advent!`;
+const demoIndex = books.findIndex(book=>book.demo);
+if(books[demoIndex]?.source !== poem){
+  const demo = {demo:true,title:get('title').textContent,position:0,bookmark:null,source:poem,count:poem.split(/\s+/).length};
+  if(demoIndex<0) books.push(demo);
+  else books[demoIndex] = demo;
+}
+openText(books[0]);
 window.addEventListener('load',()=>window.lucide?.createIcons());
 async function openShare(){
   const address = location.href;
